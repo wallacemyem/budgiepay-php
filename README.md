@@ -15,7 +15,7 @@ Add the repository to your `composer.json`, then require the package:
 ```
 
 ```bash
-composer require budgiepay/budgiepay-php:^0.1
+composer require budgiepay/budgiepay-php:^0.2
 ```
 
 No Composer? Download the release zip, then `require 'budgiepay-php/src/Client.php';` and the other four files in `src/`.
@@ -68,6 +68,14 @@ Deliveries are at least once: de-duplicate on `$event['id']`.
 ## Methods
 
 `listAssets`, `findAsset`, `createPayment`, `createPaymentForAmount`, `getPayment`, `listPayments`, `cancelPayment`, `checkoutUrl`, `createPaymentLink`, `listPaymentLinks`, `paymentLinkUrl`, `listBalances`, `listWithdrawals`, `getWithdrawal`, `sendTestWebhook`. Helpers: `Amount::toBaseUnits`, `Amount::fromBaseUnits`, `Client::isFinal`, `Webhook::verify`.
+
+**Rotating the webhook secret:** pass both secrets while the old one may still sign deliveries, `Webhook::verify($body, $header, [$newSecret, $oldSecret])`, then remove the old one.
+
+**Handling webhooks safely:**
+- Treat a webhook as a sign that the payment changed: fetch it with `$client->getPayment($id)` and act on its current state. Retries mean an older event can arrive after a newer one.
+- Only move an order forward. A paid order never goes back to unpaid because a late event says so.
+- Record the event `id` with a unique constraint *before* side effects, and treat a conflict as already handled.
+- Answer 200 quickly and do slow work (emails, fulfilment) in a queue, so a slow handler does not time out and get the event delivered again.
 
 Errors throw `BudgiePay\BudgiePayException` with `status`, `errorCode` and the message.
 

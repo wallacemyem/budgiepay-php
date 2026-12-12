@@ -41,6 +41,22 @@ final class ClientTest extends TestCase
         }
     }
 
+    public function testWebhookDuringRotation(): void
+    {
+        $this->assertSame('evt_1', Webhook::verify(self::BODY, self::SIG, ['whsec_new', 'whsec_test'], 300, 1700000100)['id']);
+        $v1 = explode('v1=', self::SIG)[1];
+        $two = 't=1700000000,v1=' . str_repeat('0', 64) . ',v1=' . $v1;
+        $this->assertSame('evt_1', Webhook::verify(self::BODY, $two, 'whsec_test', 300, 1700000100)['id']);
+        foreach ([[self::SIG, ['whsec_a', 'whsec_b']], [self::SIG, []], ['t=1700000000,v1=' . str_repeat('0', 64), 'whsec_test']] as [$header, $secret]) {
+            try {
+                Webhook::verify(self::BODY, $header, $secret, 300, 1700000100);
+                $this->fail('expected a signature error');
+            } catch (WebhookSignatureException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function testRequests(): void
     {
         $calls = [];
