@@ -79,6 +79,13 @@ final class ClientTest extends TestCase
         $this->assertSame(['reference' => 'order-1', 'asset_id' => 'a1', 'amount' => '25500000'], json_decode($post['body'], true));
         $this->assertNotContains('Authorization: Bearer bk_test_x', $calls[0]['headers']);
         $this->assertFalse(Client::isFinal(['status' => 'confirming']));
+        $this->assertTrue($c->isDemo());
+        $this->assertFalse((new Client('bk_live_x'))->isDemo());
+        $c->simulatePayment('p1', 'paid');
+        $sim = end($calls);
+        $this->assertSame('POST', $sim['method']);
+        $this->assertStringEndsWith('/api/v1/payment-intents/p1/simulate', $sim['url']);
+        $this->assertSame(['outcome' => 'paid'], json_decode($sim['body'], true));
         try {
             $c->getPayment('nope');
             $this->fail('expected an API error');

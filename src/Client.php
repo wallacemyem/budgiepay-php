@@ -17,7 +17,7 @@ class Client
 {
     public const DEFAULT_API_BASE = 'https://api.budgiepay.online';
     public const DEFAULT_APP_BASE = 'https://budgiepay.online';
-    public const VERSION = '0.1.0';
+    public const VERSION = '0.3.0';
 
     /** @var callable|null fn(string $method, string $url, array $headers, ?string $body): array{0:int,1:string} */
     private $transport;
@@ -99,6 +99,23 @@ class Client
     public function cancelPayment(string $id): array
     {
         return $this->request('POST', '/api/v1/payment-intents/' . rawurlencode($id) . '/cancel');
+    }
+
+    /**
+     * Demo keys only: finish an open demo payment as if the customer had paid
+     * ('paid', 'overpaid' = 10% more) or let it run out ('expired'). Webhooks
+     * are sent as for a real payment. A live key gets a 409.
+     * @return array<string, mixed>
+     */
+    public function simulatePayment(string $id, string $outcome): array
+    {
+        return $this->request('POST', '/api/v1/payment-intents/' . rawurlencode($id) . '/simulate', ['outcome' => $outcome]);
+    }
+
+    /** Whether this client uses a demo key (bk_test_): payments move no real money. */
+    public function isDemo(): bool
+    {
+        return str_starts_with($this->apiKey, 'bk_test_');
     }
 
     /** @param array<string, mixed> $payment */

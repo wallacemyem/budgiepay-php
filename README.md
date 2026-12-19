@@ -15,10 +15,22 @@ Add the repository to your `composer.json`, then require the package:
 ```
 
 ```bash
-composer require budgiepay/budgiepay-php:^0.2
+composer require budgiepay/budgiepay-php:^0.3
 ```
 
 No Composer? Download the release zip, then `require 'budgiepay-php/src/Client.php';` and the other four files in `src/`.
+
+## Demo mode
+
+Build and test without real money: create a **Demo** key (it starts with `bk_test_`) in the dashboard. Demo payments get no address and never move funds; you finish them yourself, and your webhooks fire exactly as they would for a real payment:
+
+```php
+$budgie = new BudgiePay\Client(getenv('BUDGIEPAY_API_KEY')); // bk_test_...
+$payment = $budgie->createPaymentForAmount('25', 'USDT', 'tron');
+$budgie->simulatePayment($payment['id'], 'paid'); // or 'overpaid', 'expired'
+```
+
+The hosted payment page of a demo payment has the same buttons. Payments carry `livemode => false`, and each mode only sees its own payments. When you are ready, swap in a **Live** key (`bk_live_`); nothing else changes.
 
 ## Take a payment
 
@@ -67,7 +79,7 @@ Deliveries are at least once: de-duplicate on `$event['id']`.
 
 ## Methods
 
-`listAssets`, `findAsset`, `createPayment`, `createPaymentForAmount`, `getPayment`, `listPayments`, `cancelPayment`, `checkoutUrl`, `createPaymentLink`, `listPaymentLinks`, `paymentLinkUrl`, `listBalances`, `listWithdrawals`, `getWithdrawal`, `sendTestWebhook`. Helpers: `Amount::toBaseUnits`, `Amount::fromBaseUnits`, `Client::isFinal`, `Webhook::verify`.
+`listAssets`, `findAsset`, `createPayment`, `createPaymentForAmount`, `getPayment`, `listPayments`, `cancelPayment`, `simulatePayment` (demo keys), `isDemo`, `checkoutUrl`, `createPaymentLink`, `listPaymentLinks`, `paymentLinkUrl`, `listBalances`, `listWithdrawals`, `getWithdrawal`, `sendTestWebhook`. Helpers: `Amount::toBaseUnits`, `Amount::fromBaseUnits`, `Client::isFinal`, `Webhook::verify`.
 
 **Rotating the webhook secret:** pass both secrets while the old one may still sign deliveries, `Webhook::verify($body, $header, [$newSecret, $oldSecret])`, then remove the old one.
 
