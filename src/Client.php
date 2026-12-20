@@ -17,7 +17,7 @@ class Client
 {
     public const DEFAULT_API_BASE = 'https://api.budgiepay.online';
     public const DEFAULT_APP_BASE = 'https://budgiepay.online';
-    public const VERSION = '0.3.0';
+    public const VERSION = '0.3.1';
 
     /** @var callable|null fn(string $method, string $url, array $headers, ?string $body): array{0:int,1:string} */
     private $transport;
